@@ -1,0 +1,11 @@
+数学真题答案与解析
+来源：DxAThing / Gaokao-Math-Problems-Compilation 及贡献者。
+https://github.com/DxAThing/Gaokao-Math-Problems-Compilation
+源码版本：eb6a0f156948155093f0cc2e5344e03bbb764856
+试题上游：deekur / gaokaomath 及原卷各命题方。
+https://github.com/deekur/gaokaomath
+本网站对答案与解析做了配卷、题干匹配、分题索引与网页排版调整。除另行标明的第三方内容外，对应的答案、解析及改编内容以 CC BY-SA 4.0 共享。
+https://creativecommons.org/licenses/by-sa/4.0/
+原题、题图及其他既有资料的权利按各自来源说明。
+
+提示词中的题干、选项与可独立表达的绘图源码依据同版本的配套 LaTeX 重新整理。

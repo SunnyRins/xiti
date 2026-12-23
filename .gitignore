@@ -1,0 +1,20 @@
+# Local builds and dependencies
+/offline/
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+
+# Local credentials and machine-specific files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+Thumbs.db
+*.log
+
+# Local Sites project bindings
+/english/.openai/hosting.json
+/math/.openai/hosting.json

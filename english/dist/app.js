@@ -34,7 +34,9 @@ document.addEventListener('click',event=>{
  toggle.setAttribute('aria-expanded',String(cartOpen));
  toggle.querySelector('b').textContent=cartOpen?'收起':'展开';
  // An expanded cart leaves its sticky position and returns to the top of the list.
- if(cartOpen)toggle.closest('aside').scrollIntoView({block:'nearest'});
+ if(cartOpen && toggle.getBoundingClientRect().top<0){
+   toggle.closest('aside').scrollIntoView({block:'start'});
+ }
 });
 function basket(){const ids=state.cart.filter(hasPassage),sum=ids.reduce((a,id)=>a+byId.get(id).blanks.length,0),left=getItems().filter(p=>!state.used[p.id]&&!ids.includes(p.id)).length;
  return '<aside class="panel side cartPanel">'+cartToggle(ids.length+' 篇 · '+sum+' 空')+'<div id="cartBody"><div class="spread"><h2>我的组卷</h2><span class="pill">'+ids.length+' 篇 · '+sum+' 空</span></div><label class="label" for="sheetTitle">试卷名称</label><input class="wide" maxlength="70" id="sheetTitle" value="'+esc(state.title)+'"><div class="well"><div class="spread"><b>随机选篇</b><small>可抽 '+left+' 篇</small></div><div class="actions"><input type="number" min="1" max="'+Math.max(1,left)+'" id="randomNum" class="randomNum" aria-label="随机篇数" value="'+Math.min(state.count||3,Math.max(1,left))+'">'+button('randomAdd','随机加入','',!left)+'</div><p class="historyNote">从当前筛选范围抽取，自动排除已选过的篇目。</p></div>'+

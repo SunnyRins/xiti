@@ -109,7 +109,9 @@ document.addEventListener('click',event=>{
  toggle.setAttribute('aria-expanded',String(cartOpen));
  toggle.querySelector('b').textContent=cartOpen?'收起':'展开';
  // An expanded cart leaves its sticky position and returns to the top of the list.
- if(cartOpen)toggle.closest('aside').scrollIntoView({block:'nearest'});
+ if(cartOpen && toggle.getBoundingClientRect().top<0){
+   toggle.closest('aside').scrollIntoView({block:'start'});
+ }
 });
 function sheetBasket(rows){
  const ids=state.sheetCart,remaining=unusedQuestions(rows).length;

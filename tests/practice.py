@@ -57,8 +57,12 @@ def check_builder(page, english):
     button.click()
     expect(button).to_be_disabled()
     expect(toggle).to_contain_text(str(count))
+    # Open the sticky control far down a short screen with a full cart.
+    page.set_viewport_size({"width": 375, "height": 600})
+    select("[data-add]" if english else "[data-sheet-id]").nth(7).scroll_into_view_if_needed()
     toggle.click()
     expect(select("#cartBody")).to_be_visible()
+    assert toggle.bounding_box()["y"] >= 0, "Expanded cart heading must remain visible"
     expect(select(".basket>div" if english else ".sheetBasketList li")).to_have_count(count)
     page.set_viewport_size({"width": 1280, "height": 850})
     expect(toggle).to_be_hidden()

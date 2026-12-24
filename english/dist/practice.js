@@ -68,21 +68,50 @@ function tick(){
  const clock=$('#clock');if(clock&&s.id===sessionId)clock.textContent=quizClock(s);
 }
 function quizProgress(s){
- let total=0,filled=0;
- for(const pid of s.ids){
+ let total=0,filled=0,missing=null;
+ const labels=[];
+ // Visit the current passage first, then wrap to the start of the paper.
+ for(let offset=0;offset<s.ids.length;offset++){
+   const index=(s.current+offset)%s.ids.length;
+   const pid=s.ids[index],p=byId.get(pid);
    const values=s.values[pid]||{};
-   for(const blank of byId.get(pid).blanks){
-     total++;if(values[blank.n]?.trim())filled++;
+   let completed=0;
+   for(const blank of p.blanks){
+     if(values[blank.n]?.trim())completed++;
+     else missing??={index,n:blank.n};
    }
+   total+=p.blanks.length;filled+=completed;
+   labels[index]=[String(index),'第 '+(index+1)+' 篇 · '+completed+'/'+p.blanks.length+' 空 · '+label(p)];
  }
- return {total,filled};
+ return {total,filled,missing,labels};
+}
+function switchPassage(index,gap){
+ const s=currentSession();
+ if(!s||s.finished||!s.ids[index])return;
+ if(s.deadline&&Date.now()>=s.deadline){endSession(s.id);return}
+ closeDialog();
+ if(index!==s.current){
+   change(()=>{s.current=index});
+   render();
+ }
+ const target=gap==null?$('#sessionPassage'):$('.testPaper [data-gap="'+gap+'"]');
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:gap==null?'start':'center'});
+}
+function syncQuizProgress(s){
+ const progress=quizProgress(s);
+ $('#filled').textContent=progress.filled;
+ $('#quizProgress').value=progress.filled;
+ $('#sessionPassage').options[s.current].textContent=progress.labels[s.current][1];
+ $('.testPaper [data-act="findUnanswered"]').disabled=!progress.missing;
 }
 function sessionView(){
  const s=currentSession();
  if(s.finished)return quizResults(s);
  const i=s.current,p=byId.get(s.ids[i]),v=s.values[p.id]||{},progress=quizProgress(s);
  return '<section class="panel separate testPaper"><div class="head quizLive"><div><small>'+(s.deadline?'限时测验':'在线测验')+'</small><h2>'+esc(s.title)+'</h2></div><b class="timer">'+(s.deadline?'剩余':'用时')+' <span id="clock">'+quizClock(s)+'</span></b></div>'+
- '<div class="section"><div class="spread">'+select('sessionPassage',s.ids.map((id,j)=>[String(j),'第 '+(j+1)+' 篇 · '+label(byId.get(id))]),String(i),'切换篇目')+'<small>已填写 <span id="filled">'+progress.filled+'</span> / '+progress.total+' 空</small></div>'+
+ '<div class="section"><div class="spread">'+select('sessionPassage',progress.labels,String(i),'切换篇目')+
+ '<div class="row"><small>已填写 <span id="filled">'+progress.filled+'</span> / '+progress.total+' 空</small>'+button('findUnanswered','定位未答','',!progress.missing)+'</div></div>'+
  '<progress id="quizProgress" aria-label="作答进度" max="'+progress.total+'" value="'+progress.filled+'"></progress><h3>'+esc(p.title)+'</h3>'+passage(p,'write',v)+
  '<div class="actions">'+(s.ids.length>1?button('runBack','上一篇','',i===0)+button('runNext','下一篇','',i===s.ids.length-1):'')+button('finish','交卷对答案','primary')+'</div></div></section>';
 }
@@ -114,8 +143,18 @@ function practiceAction(cmd,arg){
  case 'timeOne':setupTimer([p.id],label(p)+' · 单篇限时');break;
  case 'timeSheet':{const sheet=lookupSheet(paperId);setupTimer(sheet.ids,sheet.title,true);break}
  case 'begin':beginTimer();break;case 'resume':if(activeSession())navigate('session/'+activeSession().id);break;
- case 'runBack':case 'runNext':change(st=>{const r=st.sessions.find(x=>x.id===sessionId);r.current+=cmd==='runNext'?1:-1});render();break;
- case 'finish':{const {total,filled}=quizProgress(s);showDialog('<h2>确认交卷？</h2><p>已填 '+filled+' / '+total+' 空。'+(filled<total?'还有 '+(total-filled)+' 空未答，将计入总空数。':'全部填完，可以核对答案了。')+'</p><div class="actions">'+button('close','继续作答')+button('finishNow','交卷并复盘','primary')+'</div>');break}
+ case 'runBack':case 'runNext':switchPassage(s.current+(cmd==='runNext'?1:-1));break;
+ case 'findUnanswered':{
+   const {missing}=quizProgress(s);
+   if(missing)switchPassage(missing.index,missing.n);
+   break
+ }
+ case 'finish':{
+   const {total,filled,missing}=quizProgress(s);
+   showDialog('<h2>确认交卷？</h2><p>已填 '+filled+' / '+total+' 空。'+(missing?'还有 '+(total-filled)+' 空未答，将计入总空数。':'全部填完，可以核对答案了。')+
+     '</p><div class="actions">'+(missing?button('findUnanswered','定位未答'):'')+button('close','继续作答')+button('finishNow','交卷并复盘','primary')+'</div>');
+   break
+ }
  case 'finishNow':endSession(sessionId);break;
  case 'openRun':navigate('session/'+arg);break;case 'toSummary':navigate('summary');break;
  default:return false;
@@ -124,6 +163,7 @@ function practiceAction(cmd,arg){
 document.addEventListener('input',e=>{const t=e.target,n=t.dataset.gap;if(['askText','askReason'].includes(t.id))refreshAsk();if(!n)return;
  if(view==='drill'){const p=byId.get(focusId);change(s=>{const d=s.drafts[p.id]??={values:{}};if(!d.attempt)d.values[n]=t.value})}
  if(view==='session'){const run=currentSession();if(!run||run.finished)return;if(run.deadline&&Date.now()>=run.deadline){endSession(run.id);return}
- change(s=>{const r=s.sessions.find(x=>x.id===sessionId);if(r.finished||(r.deadline&&Date.now()>=r.deadline))return;const id=r.ids[r.current];r.values[id]??={};r.values[id][n]=t.value});const total=Object.values(currentSession().values).reduce((a,v)=>a+Object.values(v).filter(s=>s.trim()).length,0);if($('#filled'))$('#filled').textContent=total;if($('#quizProgress'))$('#quizProgress').value=total}
+ change(s=>{const r=s.sessions.find(x=>x.id===sessionId);if(r.finished||(r.deadline&&Date.now()>=r.deadline))return;const id=r.ids[r.current];r.values[id]??={};r.values[id][n]=t.value});
+ syncQuizProgress(currentSession())}
 });
-document.addEventListener('change',e=>{const t=e.target;if(['askMode','askTarget'].includes(t.id))refreshAsk();if(t.id==='promptPassage')promptPassageId=t.value;if(t.id==='focusGap'){selectedGap=t.value;visibleHint=false;render()}if(t.id==='blockReason'){change(s=>{if(t.value)s.blocks[focusId]=t.value;else delete s.blocks[focusId]});render()}if(t.id==='sessionPassage'){change(s=>{s.sessions.find(x=>x.id===sessionId).current=+t.value});render()}});
+document.addEventListener('change',e=>{const t=e.target;if(['askMode','askTarget'].includes(t.id))refreshAsk();if(t.id==='promptPassage')promptPassageId=t.value;if(t.id==='focusGap'){selectedGap=t.value;visibleHint=false;render()}if(t.id==='blockReason'){change(s=>{if(t.value)s.blocks[focusId]=t.value;else delete s.blocks[focusId]});render()}if(t.id==='sessionPassage')switchPassage(+t.value)});

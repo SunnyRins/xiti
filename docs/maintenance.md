@@ -37,6 +37,10 @@ python3 math/build_offline.py offline/math
 
 在 `offline/math/index.html` 中检查原卷翻页、题图和公式显示，以及学生卷和答案卷的打印预览。
 
+## 交互回归测试
+
+安装 Python 版 Playwright 和 Chromium 后，可从仓库根目录运行 `python3 tests/practice.py --offline`。脚本使用独立浏览器上下文，将测试请求映射到本地文件，覆盖选题、分页、刷新后恢复、英语漏答定位和数学原卷检索。它也会单独加载英语离线文件并临时构建数学离线版。测试通过本地资源模拟网页加载，操作系统对 `file://` 的限制需另行核实。
+
 ## 部署与版本
 
 静态托管时只需发布对应站点的 `dist/` 内容。使用 Sites 时，将对应学科目录中的 `.openai/hosting.example.json` 复制为 `.openai/hosting.json`，填写自己的项目 ID。实际配置已加入 Git 忽略列表。推送到 GitHub 不会自动更新线上站点。
